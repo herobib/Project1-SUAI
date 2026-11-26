@@ -18,7 +18,7 @@ const BIND_FIELDS: BindField[] = [
   { label: 'Y (первое колено вверх):', kind: 'button' },
   { label: 'A (первое колено вниз):', kind: 'button' },
   { label: 'B (второе колено вверх):', kind: 'button' },
-  { label: 'X (второе колено вниз):', kind: 'button' },
+  { label: 'X (второе колено вниз):', kind: 'button' }
 ];
 
 import './App.css'
@@ -30,8 +30,6 @@ function App() {
   const MinAngle2=0
   const MaxAngle3=180
   const MinAngle3=0
-  const MinCamAngle=0
-  const MaxCamAngle=270
 
   const modes = {'Пусто':'0','Ковш':'1', 'Манипулятор':'2'};
 
@@ -83,10 +81,12 @@ function App() {
   const [manAngle1,SetManAngle1]=useState<number>((MaxAngle1-MinAngle1)/2);
   const [manAngle2,SetManAngle2]=useState<number>((MaxAngle2-MinAngle2)/2);
   const [manAngle3,SetManAngle3]=useState<number>((MaxAngle3-MinAngle3)/2);
-  const [camAngle,SetCamAngle]=useState<number>((MaxCamAngle-MinCamAngle)/2);
+  const [camGo,SetCamGo]=useState<number>(0);
+
   const [horizontalEnState,SetHorizontalState]=useState<boolean>(false);
   const [compressState,SetCompressState]=useState<boolean>(false);
   const [bindingMode,Setbindingmode]=useState<boolean>(false);
+  const [a,Seta]=useState<number>(0);
   
 
   useEffect(() => {
@@ -172,14 +172,14 @@ useEffect(() => {
     console.log(`X: ${x}, Y: ${y}`);
   };
 
-  const SendCamAngle = (angle: number) => {
-    SetCamAngle(angle);
+  const SendCam = (angle: number) => {
+    // SetCamGo(angle);
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      const command = JSON.stringify({ action: 'cam', angle:camAngle});
+      const command = JSON.stringify({ action: 'cam', angle:angle});
       wsRef.current.send(command);
       console.log('Отправлена команда:', command);
     }
-    console.log(`CamAngle: ${camAngle}`);
+    console.log(`CamAngle: ${angle}`);
   };
 
   const SendCompress = (state: boolean) => {
@@ -207,7 +207,7 @@ useEffect(() => {
     }
   }
 
-  const gamepadConnected = useGamepad(binds,sendJoystick,SendCamAngle,SendCompress,SendAngles,MinCamAngle,MaxCamAngle,MinAngle1,MaxAngle1,MinAngle2,MaxAngle2,MinAngle3,MaxAngle3);
+  const gamepadConnected = useGamepad(binds,sendJoystick,SendCam,SendCompress,SendAngles,MinAngle1,MaxAngle1,MinAngle2,MaxAngle2,MinAngle3,MaxAngle3);
 
   const manAngle1Handler = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.valueAsNumber;
@@ -248,8 +248,25 @@ useEffect(() => {
     SendSocketAngles();
   };
 
-  const camAngleHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
-    SendCamAngle(event.target.valueAsNumber);
+  const camGoforward = () => {
+    if(camGo==0){
+      SetCamGo(1);
+      console.log(camGo)
+    }
+    else{
+      SetCamGo(0);
+      console.log(camGo+10)
+    }
+    SendCam(camGo);
+  };
+  const camGobacward = () => {
+    if(camGo==0){
+      SetCamGo(-1);
+    }
+    else{
+      SetCamGo(0);
+    }
+    SendCam(camGo);
   };
 
   const horizontalEnStatehandler=(event: React.ChangeEvent<HTMLInputElement>) => {
@@ -333,7 +350,10 @@ useEffect(() => {
 
         <div className="cameraDiv">
           {gamepadConnected ==false ? 
-          <input value={camAngle} onChange={camAngleHandler} type="range" className="range" style={{minWidth:"30px"}} min={MinCamAngle} max={MaxCamAngle}  />
+          <div className="camButtons">
+            <button className='cambutton' onClick={camGoforward}>{camGo!=0 ? "вверх":"стоп"}</button>
+            <button className='cambutton' onClick={camGobacward}>{camGo!=0 ? "вниз":"стоп"}</button>
+            </div>
           :null}
           <CameraStream frame={latestFrame} isLive={isConnected}/>
         </div>

@@ -8,6 +8,7 @@
 #include "esp_log.h"
 #include "pca9685.h"
 #include "servo_control.h"
+#include "driver/mcpwm_prelude.h"
 
 #define I2C_SDA_GPIO GPIO_NUM_21
 #define I2C_SCL_GPIO GPIO_NUM_47
@@ -20,13 +21,18 @@
 #define SERVOS_PER_PORT   4
 #define PCA_PORTS         4          // порты 0..3 на PCA9685, порт 4 - прямые серво
 
-static const int s_servo_pins[SERVO_COUNT] = {41, 40, 39, 38};
+#define CAM_SERVO_GPIO   16
+#define CAM_MIN_US       530
+#define CAM_MAX_US       2300
 
-static const int s_min_us[SERVOS_PER_PORT] = {1000, 1000, 1000, 1000};
-static const int s_max_us[SERVOS_PER_PORT] = {2000, 2000, 2000, 2000};
 
-#define COMPRESS_ANGLE 45     // угол сжатия четвёртой серво
-#define RELEASE_ANGLE  10     // начальный угол (чуть отступаем от крайнего положения)
+static const int s_servo_pins[SERVO_COUNT] = {15, 40, 14, 13};
+
+static const int s_min_us[SERVOS_PER_PORT] = {530, 1000, 600, 530};
+static const int s_max_us[SERVOS_PER_PORT] = {2390, 2000, 2390, 2390};
+
+#define COMPRESS_ANGLE 105     // угол сжатия четвёртой серво
+#define RELEASE_ANGLE  0     // начальный угол (чуть отступаем от крайнего положения)
 
 static const char *TAG = "servo_control";
 static pca9685_handle_t s_pca_handle;
@@ -52,6 +58,47 @@ static void servo_write_us(int idx, int us)
     uint32_t duty = ((uint32_t)us * (1u << SERVO_RES_BITS)) / SERVO_PERIOD_US;
     ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)(4 + idx), duty);
     ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)(4 + idx));
+}
+
+static mcpwm_cmpr_handle_t s_cam_cmpr = NULL;
+
+static void camera_servo_init(void)
+{
+    mcpwm_timer_handle_t timer = NULL;
+    mcpwm_timer_config_t timer_cfg = {
+        .group_id = 0,
+        .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT,
+        .resolution_hz = 1000000,            // 1 тик = 1 мкс
+        .period_ticks = SERVO_PERIOD_US,     // 20000 мкс = 50 Гц
+        .count_mode = MCPWM_TIMER_COUNT_MODE_UP,
+    };
+    ESP_ERROR_CHECK(mcpwm_new_timer(&timer_cfg, &timer));
+
+    mcpwm_oper_handle_t oper = NULL;
+    mcpwm_operator_config_t oper_cfg = { .group_id = 0 };
+    ESP_ERROR_CHECK(mcpwm_new_operator(&oper_cfg, &oper));
+    ESP_ERROR_CHECK(mcpwm_operator_connect_timer(oper, timer));
+
+    mcpwm_comparator_config_t cmpr_cfg = { .flags.update_cmp_on_tez = true };
+    ESP_ERROR_CHECK(mcpwm_new_comparator(oper, &cmpr_cfg, &s_cam_cmpr));
+
+    mcpwm_gen_handle_t gen = NULL;
+    mcpwm_generator_config_t gen_cfg = { .gen_gpio_num = CAM_SERVO_GPIO };
+    ESP_ERROR_CHECK(mcpwm_new_generator(oper, &gen_cfg, &gen));
+
+    ESP_ERROR_CHECK(mcpwm_generator_set_action_on_timer_event(gen,
+        MCPWM_GEN_TIMER_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, MCPWM_TIMER_EVENT_EMPTY, MCPWM_GEN_ACTION_HIGH)));
+    ESP_ERROR_CHECK(mcpwm_generator_set_action_on_compare_event(gen,
+        MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, s_cam_cmpr, MCPWM_GEN_ACTION_LOW)));
+
+    ESP_ERROR_CHECK(mcpwm_timer_enable(timer));
+    ESP_ERROR_CHECK(mcpwm_timer_start_stop(timer, MCPWM_TIMER_START_NO_STOP));
+}
+
+void camera_servo_set_angle(int us)
+{
+    if (s_cam_cmpr == NULL) return;
+    ESP_ERROR_CHECK_WITHOUT_ABORT(mcpwm_comparator_set_compare_value(s_cam_cmpr, us));
 }
 
 esp_err_t servo_control_init(void)
@@ -108,6 +155,7 @@ esp_err_t servo_control_init(void)
         ESP_ERROR_CHECK(ledc_channel_config(&c));
     }
     ESP_LOGI(TAG, "Servo initialized");
+    camera_servo_init();
     return ESP_OK;
 }
 

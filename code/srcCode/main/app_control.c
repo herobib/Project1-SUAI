@@ -13,6 +13,8 @@
 #include "esp_log.h"
 #include "app_control.h"
 #include "servo_control.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 static const char *TAG = "app_control";
 
@@ -21,7 +23,7 @@ static int s_module_state[5];
 static int manipulator_angle[3];
 static bool compres;
 static int manPortId=-1;
-static int camAngle=-1;
+static int camGo=0;
 
 esp_err_t app_control_init(void)
 {
@@ -139,10 +141,18 @@ void app_control_handle_text(const char *data, size_t len)
             ESP_LOGI(TAG, "compress: %d", compres);
         } else if(strcmp(act, "cam")==0) {
             const cJSON *v = cJSON_GetObjectItem(root, "angle");
-            camAngle=cJSON_IsString(v) ? atoi(v->valuestring)
+            camGo=cJSON_IsString(v) ? atoi(v->valuestring)
                     : cJSON_IsNumber(v) ? v->valueint : -1;
-            //поворот сервы. и поворот картинки
-            ESP_LOGI(TAG, "camAngle: %d", camAngle);
+            if(camGo==1){
+                camera_servo_set_angle(1775);
+            }
+            else if(camGo==-1){
+                camera_servo_set_angle(1250);
+            }
+            else{
+                camera_servo_set_angle(1500);
+            }
+            ESP_LOGI(TAG, "camAngle: %d", camGo);
         }
     }
     cJSON_Delete(root);

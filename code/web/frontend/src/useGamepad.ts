@@ -5,7 +5,6 @@ export function useGamepad(bindsAxes:number[],
   onCamServo: (angle:number)=>void,
   onCompress: (state:boolean)=>void,
   onManAngles: (angles:number[],horSt:boolean)=>void,
-  minCamAngle:number, maxCamAngle:number,
   minAngle1:number,maxAngle1:number,
   minAngle2:number,maxAngle2:number,
   minAngle3:number,maxAngle3:number,
@@ -29,7 +28,8 @@ export function useGamepad(bindsAxes:number[],
     let Angle1=(maxAngle1-minAngle1)/2+minAngle1;
     let Angle2=(maxAngle2-minAngle2)/2+minAngle2;
     let Angle3=(maxAngle3-minAngle3)/2+minAngle3;
-    let lastCam=0;
+    let CamGo=0;
+    let lastCam=0.0;
     let wasConnected=false;
     let lastcompress=false;
     let horizontal=false;
@@ -69,10 +69,22 @@ export function useGamepad(bindsAxes:number[],
           last = { x, y };
           cbRef.current(x, y);
         }
-        if(lastCam!=cam){
+        if(cam!=lastCam){
           lastCam=cam;
-          camRef.current(Math.round((cam+1)*(maxCamAngle-minCamAngle)/2+minCamAngle));
-        }
+          if(cam==1.0){
+            CamGo=1
+            camRef.current(CamGo);
+          }
+          else if(cam==-1.0){
+            CamGo=-1
+            camRef.current(CamGo);
+          }  
+          else{
+            CamGo=0
+            camRef.current(CamGo);
+          }       
+        } 
+        
         if(lastcompress!=compress){
           lastcompress=compress;
           compressRef.current(compress);
