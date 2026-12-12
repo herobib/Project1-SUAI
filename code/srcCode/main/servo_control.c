@@ -26,10 +26,10 @@
 #define CAM_MAX_US       2300
 
 
-static const int s_servo_pins[SERVO_COUNT] = {15, 40, 14, 13};
+static const int s_servo_pins[SERVO_COUNT] = {41, 40, 39, 38};
 
-static const int s_min_us[SERVOS_PER_PORT] = {530, 1000, 600, 530};
-static const int s_max_us[SERVOS_PER_PORT] = {2390, 2000, 2390, 2390};
+static const int s_min_us[SERVOS_PER_PORT] = {510, 585, 600, 530};
+static const int s_max_us[SERVOS_PER_PORT] = {2430, 2470, 2390, 2390};
 
 #define COMPRESS_ANGLE 105     // угол сжатия четвёртой серво
 #define RELEASE_ANGLE  0     // начальный угол (чуть отступаем от крайнего положения)

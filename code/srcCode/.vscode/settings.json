@@ -13,5 +13,5 @@
       "--compile-commands-dir=c:\\Users\\herobib\\Desktop\\Project1-SUAI\\code\\srcCode\\build"
     ],
     "idf.flashType": "UART",
-    "idf.port": "COM3"
+    "idf.port": "COM9"
 }
