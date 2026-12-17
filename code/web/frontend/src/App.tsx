@@ -31,7 +31,7 @@ function App() {
   const MaxAngle3=180
   const MinAngle3=0
 
-  const modes = {'Пусто':'0','Ковш':'1', 'Манипулятор':'2'};
+  const modes = {'Пусто':'0','Ковш':'1', 'Манипулятор':'2','Камера':'3'};
 
   const SendModule=(id:number, selectedMode:string)=>{
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -48,6 +48,20 @@ function App() {
       }
       else{
         setManipulatorConnected(prevState => {
+          const newState = [...prevState];
+          newState[id] = false;
+          return newState;
+        });
+      };
+      if(selectedMode=='Камера'){
+        setCameraConnected(prevState => {
+          const newState = [...prevState];
+          newState[id] = true;
+          return newState;
+        });
+      }
+      else{
+        setCameraConnected(prevState => {
           const newState = [...prevState];
           newState[id] = false;
           return newState;
@@ -78,6 +92,7 @@ function App() {
   const wsRef = useRef<WebSocket | null>(null);
   const [coordinates, setCoordinates] = useState({ x: 0, y: 0 });
   const [manipulatorConnected,setManipulatorConnected]= useState<boolean[]>([false,false,false,false,false]);
+  const [cameraConnected,setCameraConnected]= useState<boolean[]>([false,false,false,false,false]);
   const [manAngle1,SetManAngle1]=useState<number>((MaxAngle1-MinAngle1)/2);
   const [manAngle2,SetManAngle2]=useState<number>((MaxAngle2-MinAngle2)/2);
   const [manAngle3,SetManAngle3]=useState<number>((MaxAngle3-MinAngle3)/2);
@@ -87,6 +102,8 @@ function App() {
   const [compressState,SetCompressState]=useState<boolean>(false);
   const [bindingMode,Setbindingmode]=useState<boolean>(false);
   const [a,Seta]=useState<number>(0);
+
+  const [ImgFlip,SetImgFlip]=useState<boolean>(false);
   
 
   useEffect(() => {
@@ -210,30 +227,19 @@ useEffect(() => {
   const gamepadConnected = useGamepad(binds,sendJoystick,SendCam,SendCompress,SendAngles,MinAngle1,MaxAngle1,MinAngle2,MaxAngle2,MinAngle3,MaxAngle3);
 
   const manAngle1Handler = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const nextValue = event.target.valueAsNumber;
-    if(horizontalEnState){
-      const a3=360-MinAngle1-nextValue-MinAngle2-manAngle2-MinAngle3;
-      if (a3 >= MinAngle3 && a3 <= MaxAngle3) {
-        SetManAngle3(a3);
-        SetManAngle1(nextValue);
-      } else {
-        event.target.value = String(manAngle1);
-      }
-    }
-    else{
-      SetManAngle1(event.target.valueAsNumber);
-    }
+    SetManAngle1(event.target.valueAsNumber);
     SendSocketAngles();
   };
 
   const manAngle2Handler = (event: React.ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.valueAsNumber;
     if(horizontalEnState){
-      const a3=360-MinAngle1-manAngle1-MinAngle2-nextValue-MinAngle3;
+      const a3=90-nextValue;
       if (a3 >= MinAngle3 && a3 <= MaxAngle3) {
         SetManAngle3(a3);
         SetManAngle2(nextValue);
-      } else {
+      } 
+      else {
         event.target.value = String(manAngle2);
       }
     }
@@ -349,13 +355,14 @@ useEffect(() => {
         :null}
 
         <div className="cameraDiv">
-          {gamepadConnected ==false ? 
+          {(cameraConnected.some((v) => v)) ? 
           <div className="camButtons">
             <button className='cambutton' onClick={camGoforward}>{camGo!=0 ? "вверх":"стоп"}</button>
             <button className='cambutton' onClick={camGobacward}>{camGo!=0 ? "вниз":"стоп"}</button>
+            <button className='cambutton' onClick={()=>SetImgFlip(!ImgFlip)}>{!ImgFlip ? "Перевернуть":"Обратно"}</button>
             </div>
           :null}
-          <CameraStream frame={latestFrame} isLive={isConnected}/>
+          <CameraStream frame={latestFrame} isLive={isConnected} isFlipped={ImgFlip} />
         </div>
 
         {gamepadConnected ==false ? 

@@ -21,17 +21,17 @@
 #define SERVOS_PER_PORT   4
 #define PCA_PORTS         4          // порты 0..3 на PCA9685, порт 4 - прямые серво
 
-#define CAM_SERVO_GPIO   16
+#define CAM_SERVO_GPIO   41
 #define CAM_MIN_US       530
 #define CAM_MAX_US       2300
 
 
-static const int s_servo_pins[SERVO_COUNT] = {41, 40, 39, 38};
+static const int s_servo_pins[SERVO_COUNT] = {40, 38, 39, 41};
 
 static const int s_min_us[SERVOS_PER_PORT] = {510, 585, 600, 530};
 static const int s_max_us[SERVOS_PER_PORT] = {2430, 2470, 2390, 2390};
 
-#define COMPRESS_ANGLE 105     // угол сжатия четвёртой серво
+#define COMPRESS_ANGLE 125     // угол сжатия четвёртой серво
 #define RELEASE_ANGLE  0     // начальный угол (чуть отступаем от крайнего положения)
 
 static const char *TAG = "servo_control";
@@ -60,45 +60,37 @@ static void servo_write_us(int idx, int us)
     ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)(4 + idx));
 }
 
-static mcpwm_cmpr_handle_t s_cam_cmpr = NULL;
-
-static void camera_servo_init(void)
+void camera_servo_set_angle(int us, int camPortId)
 {
-    mcpwm_timer_handle_t timer = NULL;
-    mcpwm_timer_config_t timer_cfg = {
-        .group_id = 0,
-        .clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT,
-        .resolution_hz = 1000000,            // 1 тик = 1 мкс
-        .period_ticks = SERVO_PERIOD_US,     // 20000 мкс = 50 Гц
-        .count_mode = MCPWM_TIMER_COUNT_MODE_UP,
-    };
-    ESP_ERROR_CHECK(mcpwm_new_timer(&timer_cfg, &timer));
+    if (camPortId < 0 || camPortId > PCA_PORTS) {
+        ESP_LOGE(TAG, "Invalid camPortId: %d", camPortId);
+        return;
+    }
 
-    mcpwm_oper_handle_t oper = NULL;
-    mcpwm_operator_config_t oper_cfg = { .group_id = 0 };
-    ESP_ERROR_CHECK(mcpwm_new_operator(&oper_cfg, &oper));
-    ESP_ERROR_CHECK(mcpwm_operator_connect_timer(oper, timer));
+    if (camPortId == PCA_PORTS) {
+        if(us>1500){
+        servo_write_us(3, 1750);
+        }
+        else if(us<1500){
+        servo_write_us(3, 1250);
+        }
+        else{
+            servo_write_us(3, 1500);
+        }
+        return;
+    }
 
-    mcpwm_comparator_config_t cmpr_cfg = { .flags.update_cmp_on_tez = true };
-    ESP_ERROR_CHECK(mcpwm_new_comparator(oper, &cmpr_cfg, &s_cam_cmpr));
-
-    mcpwm_gen_handle_t gen = NULL;
-    mcpwm_generator_config_t gen_cfg = { .gen_gpio_num = CAM_SERVO_GPIO };
-    ESP_ERROR_CHECK(mcpwm_new_generator(oper, &gen_cfg, &gen));
-
-    ESP_ERROR_CHECK(mcpwm_generator_set_action_on_timer_event(gen,
-        MCPWM_GEN_TIMER_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, MCPWM_TIMER_EVENT_EMPTY, MCPWM_GEN_ACTION_HIGH)));
-    ESP_ERROR_CHECK(mcpwm_generator_set_action_on_compare_event(gen,
-        MCPWM_GEN_COMPARE_EVENT_ACTION(MCPWM_TIMER_DIRECTION_UP, s_cam_cmpr, MCPWM_GEN_ACTION_LOW)));
-
-    ESP_ERROR_CHECK(mcpwm_timer_enable(timer));
-    ESP_ERROR_CHECK(mcpwm_timer_start_stop(timer, MCPWM_TIMER_START_NO_STOP));
-}
-
-void camera_servo_set_angle(int us)
-{
-    if (s_cam_cmpr == NULL) return;
-    ESP_ERROR_CHECK_WITHOUT_ABORT(mcpwm_comparator_set_compare_value(s_cam_cmpr, us));
+    if (!s_pca_ok) {
+        ESP_LOGW(TAG, "PCA9685 недоступна, порт %d пропущен", camPortId);
+        return;
+    }
+    s_pwms[camPortId * SERVOS_PER_PORT + 0] = us_to_pca(us);
+    esp_err_t ret = pca9685_set_pwms(s_pca_handle, s_pwms);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "PCA9685 write failed: %s", esp_err_to_name(ret));
+    }
+    // if (s_cam_cmpr == NULL) return;
+    // ESP_ERROR_CHECK_WITHOUT_ABORT(mcpwm_comparator_set_compare_value(s_cam_cmpr, us));
 }
 
 esp_err_t servo_control_init(void)
@@ -155,7 +147,6 @@ esp_err_t servo_control_init(void)
         ESP_ERROR_CHECK(ledc_channel_config(&c));
     }
     ESP_LOGI(TAG, "Servo initialized");
-    camera_servo_init();
     return ESP_OK;
 }
 

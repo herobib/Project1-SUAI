@@ -12,7 +12,7 @@ esp_err_t servo_control_init(void);
 // angles[0..2]: углы первых трёх серв, 0..180 градусов
 // compress    : состояние четвёртой серво (true = угол сжатия, false = начальный угол)
 void servo_set_possition(int portId, int angles[], bool compress);
-void camera_servo_set_angle(int us);
+void camera_servo_set_angle(int us, int portId);
 
 #ifdef __cplusplus
 }

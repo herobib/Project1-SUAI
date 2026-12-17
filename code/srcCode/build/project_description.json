@@ -1,7 +1,7 @@
 {
     "version":            "1.3",
     "project_name":       "usb_camera_mic_spk",
-    "project_version":    "92d53d5-dirty",
+    "project_version":    "fefeb11-dirty",
     "project_path":       "C:/Users/herobib/Desktop/Project1-SUAI/code/srcCode",
     "idf_path":           "C:/esp/v6.1/esp-idf",
     "build_dir":          "C:/Users/herobib/Desktop/Project1-SUAI/code/srcCode/build",
@@ -1585,7 +1585,7 @@
             "managed_reqs": [],
             "managed_priv_reqs": [],
             "file": "C:/Users/herobib/Desktop/Project1-SUAI/code/srcCode/build/esp-idf/esp_psram/libesp_psram.a",
-            "sources": [ "C:/esp/v6.1/esp-idf/components/esp_psram/system_layer/esp_psram_mspi.c", "C:/esp/v6.1/esp-idf/components/esp_psram/system_layer/esp_psram.c", "C:/esp/v6.1/esp-idf/components/esp_psram/device/esp_psram_impl_ap_quad.c", "C:/esp/v6.1/esp-idf/components/esp_psram/xip_impl/mmu_psram_flash.c" ],
+            "sources": [ "C:/esp/v6.1/esp-idf/components/esp_psram/system_layer/esp_psram_mspi.c", "C:/esp/v6.1/esp-idf/components/esp_psram/system_layer/esp_psram.c", "C:/esp/v6.1/esp-idf/components/esp_psram/esp32s3/esp_psram_impl_octal.c", "C:/esp/v6.1/esp-idf/components/esp_psram/device", "C:/esp/v6.1/esp-idf/components/esp_psram/xip_impl/mmu_psram_flash.c" ],
             "include_dirs": [ "include", "device/include", "xip_impl/include" ]
         },
         "esp_ringbuf": {

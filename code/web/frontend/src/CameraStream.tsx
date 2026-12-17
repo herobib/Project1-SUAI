@@ -3,9 +3,10 @@ import React, { useEffect, useRef } from 'react';
 interface CameraStreamProps {
   frame: Blob | null;
   isLive: boolean;
+  isFlipped: boolean;
 }
 
-export const CameraStream: React.FC<CameraStreamProps> = ({ frame, isLive }) => {
+export const CameraStream: React.FC<CameraStreamProps> = ({ frame, isLive, isFlipped }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -18,14 +19,24 @@ export const CameraStream: React.FC<CameraStreamProps> = ({ frame, isLive }) => 
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (isFlipped) {
+            ctx.setTransform(
+              1, 0,
+              0, isFlipped ? -1 : 1,
+              0, isFlipped ? canvas.height : 0,
+            );
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+          } else {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          }
         }
       }
       URL.revokeObjectURL(img.src); // Очищаем память
     };
 
     img.src = URL.createObjectURL(frame);
-  }, [frame]); // Эффект срабатывает КАЖДЫЙ РАЗ, когда прилетает новый кадр
+  }, [frame, isFlipped]); // Эффект срабатывает КАЖДЫЙ РАЗ, когда прилетает новый кадр
 
   return (
     

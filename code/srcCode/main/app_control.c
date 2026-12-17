@@ -23,6 +23,7 @@ static int s_module_state[5];
 static int manipulator_angle[3];
 static bool compres;
 static int manPortId=-1;
+static int camPortId=-1;
 static int camGo=0;
 
 esp_err_t app_control_init(void)
@@ -59,17 +60,23 @@ static void set_pwm(int ch, int duty)
 
 static void move(float x, float y)
 {
-    int base = (int)(255.0f * sqrtf(x * x + y * y));
+    int base = (int)(155.0f * sqrtf(x * x + y * y));
     int a = base, b = base;
     int angle=(int)(atan2f(y, x) * 180.0f / M_PI);
-
+    if(y==0 && x==0){ 
+        for (int i = 0; i < 4; i++) set_pwm(i, 255); 
+        ESP_LOGW(TAG,"255 255 255 255");
+        return;
+    }
     
     if(angle >150 || angle<-150){
-        set_pwm(0, 255); set_pwm(1, 0); set_pwm(2, 0); set_pwm(3, 255);
+        set_pwm(0, base); set_pwm(1, 0); set_pwm(2, 0); set_pwm(3, base);
+        ESP_LOGW(TAG,"255 0 0 255");
         return;
     }
     if(angle <30 && angle>-30){
-        set_pwm(0, 0); set_pwm(1,255); set_pwm(2, 255); set_pwm(3, 0);
+        set_pwm(0, 0); set_pwm(1,base); set_pwm(2, base); set_pwm(3, 0);
+        ESP_LOGW(TAG,"0 255 255 0");
         return;
     }
     if (y != 0) {
@@ -79,11 +86,14 @@ static void move(float x, float y)
 
     if (y > 0) {
         set_pwm(0, a); set_pwm(1, 0); set_pwm(2, b); set_pwm(3, 0);
-    } else if (y < 0) {
+        ESP_LOGW(TAG,"%d 0 %d 0", a,b);
+    } 
+    else if (y < 0) {
         set_pwm(0, 0); set_pwm(1, a); set_pwm(2, 0); set_pwm(3, b);
-    } else {
-        for (int i = 0; i < 4; i++) set_pwm(i, 255); 
-    }
+        ESP_LOGW(TAG,"0 %d 0 %d", a,b);
+    } 
+    ESP_LOGW(TAG,"%d %d", a,b);
+
 }
 
 void app_control_stop(void)
@@ -121,6 +131,10 @@ void app_control_handle_text(const char *data, size_t len)
                 manipulator_angle[2] = 0;
                 manPortId=act[4]-'1';
             }
+            if(val==3){
+                camPortId=act[4]-'1';
+                ESP_LOGI(TAG, "camPortId: %d", camPortId);
+            }
             ESP_LOGI(TAG, "module %c = %d", act[4], val);
         } else if (strcmp(act, "man") == 0) {
             const cJSON *v1 = cJSON_GetObjectItem(root, "angle1");
@@ -143,14 +157,15 @@ void app_control_handle_text(const char *data, size_t len)
             const cJSON *v = cJSON_GetObjectItem(root, "angle");
             camGo=cJSON_IsString(v) ? atoi(v->valuestring)
                     : cJSON_IsNumber(v) ? v->valueint : -1;
+            
             if(camGo==1){
-                camera_servo_set_angle(1775);
+                camera_servo_set_angle(2025,camPortId);
             }
             else if(camGo==-1){
-                camera_servo_set_angle(1250);
+                camera_servo_set_angle(1350,camPortId);
             }
             else{
-                camera_servo_set_angle(1500);
+                camera_servo_set_angle(1500,camPortId);
             }
             ESP_LOGI(TAG, "camAngle: %d", camGo);
         }

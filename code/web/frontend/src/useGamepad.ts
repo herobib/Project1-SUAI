@@ -99,39 +99,20 @@ export function useGamepad(bindsAxes:number[],
         }
         if(BY){
         if(Angle1+1<=maxAngle1){
-          if(horizontal){
-            let a3=360-minAngle1-Angle1-1-minAngle2-Angle2-minAngle3;
-            if (a3 >= minAngle3 && a3 <= maxAngle3) {
-              Angle1+=1;
-              Angle3=a3;
-              manAnglesRef.current([Angle1,Angle2,Angle3],horizontal);
-            }
-          }
-          else {
             Angle1+=1;
             manAnglesRef.current([Angle1,Angle2,Angle3],horizontal);
-          }
         }
         }
         else if(BA){
           if(Angle1-1>=minAngle1){
-            if(horizontal){
-              let a3=360-minAngle1-Angle1+1-minAngle2-Angle2-minAngle3;
-              if (a3 >= minAngle3 && a3 <= maxAngle3) {
-                Angle1-=1;
-                Angle3=a3;
-                manAnglesRef.current([Angle1,Angle2,Angle3],horizontal);
-              }
-            } else{
               Angle1-=1;
               manAnglesRef.current([Angle1,Angle2,Angle3],horizontal);
-            }
           }
         }
         if(BX){
           if(Angle2-1>=minAngle2){
             if(horizontal){
-              let a3=360-minAngle1-Angle1+1-minAngle2-Angle2-minAngle3;
+              let a3=90-Angle2+1;
               if (a3 >= minAngle3 && a3 <= maxAngle3) {
                 Angle2-=1;
                 Angle3=a3;
@@ -146,7 +127,7 @@ export function useGamepad(bindsAxes:number[],
         else if(BB){
           if(Angle2+1<=maxAngle2){
             if(horizontal){
-              let a3=360-minAngle1-Angle1-1-minAngle2-Angle2-minAngle3;
+              let a3=90-Angle2-1;
               if (a3 >= minAngle3 && a3 <= maxAngle3) {
                 Angle2+=1;
                 Angle3=a3;
